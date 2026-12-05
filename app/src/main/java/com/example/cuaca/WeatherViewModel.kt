@@ -54,6 +54,7 @@ class WeatherViewModel(app: Application) : AndroidViewModel(app) {
     fun select(p: Place) {
         place = p
         store.last = p
+        WeatherWidget.requestUpdate(getApplication<Application>())
         refresh()
     }
 
