@@ -72,6 +72,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import java.time.LocalDate
 import java.time.format.TextStyle as DateStyle
 import java.util.Locale
+import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -100,6 +101,17 @@ fun CuacaApp(vm: WeatherViewModel = viewModel()) {
         else permLauncher.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
     }
     LaunchedEffect(Unit) { if (vm.firstRun) gps() }
+
+    val scope = rememberCoroutineScope()
+    val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) vm.setRainAlert(true)
+        else scope.launch { snack.showSnackbar("Izin notifikasi ditolak. Aktifkan lewat pengaturan aplikasi.") }
+    }
+    fun toggleRain(on: Boolean) {
+        if (!on) vm.setRainAlert(false)
+        else if (Notifier.canPost(ctx)) vm.setRainAlert(true)
+        else notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
     LaunchedEffect(vm.error) { vm.error?.let { snack.showSnackbar(it) } }
 
     val unit = Units(vm.fahrenheit)
@@ -178,6 +190,11 @@ fun CuacaApp(vm: WeatherViewModel = viewModel()) {
                     item { HourlyCard(w.hours, unit) }
                     item { Details(w) }
                     w.aqi?.let { a -> item { AqiCard(a, w.pm25, w.pm10) } }
+                    item {
+                        RainAlertCard(vm.rainAlert, { toggleRain(it) }) {
+                            Notifier.show(ctx, "Tes notifikasi 🔔", "Kalau kamu melihat ini, peringatan hujan siap bekerja.")
+                        }
+                    }
                     item {
                         Card(
                             Modifier.fillMaxWidth(),
@@ -570,6 +587,28 @@ fun SearchSheet(vm: WeatherViewModel, onDismiss: () -> Unit) {
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+fun RainAlertCard(on: Boolean, onToggle: (Boolean) -> Unit, onTest: () -> Unit) {
+    Card(
+        Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+    ) {
+        Column(Modifier.padding(20.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("🔔", fontSize = 28.sp)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Peringatan hujan", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text("Kabari saya jika akan hujan dalam 3 jam ke depan", style = MaterialTheme.typography.bodySmall)
+                }
+                Switch(checked = on, onCheckedChange = onToggle)
+            }
+            if (on) TextButton(onClick = onTest) { Text("Kirim notifikasi tes") }
         }
     }
 }

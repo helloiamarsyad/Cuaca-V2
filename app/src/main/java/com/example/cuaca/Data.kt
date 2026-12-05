@@ -141,6 +141,14 @@ class Store(ctx: Context) {
         get() = sp.getBoolean("f", false)
         set(v) = sp.edit().putBoolean("f", v).apply()
 
+    var rainAlert: Boolean
+        get() = sp.getBoolean("rain", false)
+        set(v) = sp.edit().putBoolean("rain", v).apply()
+
+    var lastAlert: String
+        get() = sp.getString("alert", "") ?: ""
+        set(v) = sp.edit().putString("alert", v).apply()
+
     var last: Place?
         get() = sp.getString("last", null)?.let(::dec)
         set(v) = sp.edit().putString("last", v?.enc()).apply()
