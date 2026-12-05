@@ -78,7 +78,7 @@ class WeatherWidget : AppWidgetProvider() {
             views.setTextViewText(R.id.w_temp, u.t(w.temp))
             views.setTextViewText(R.id.w_cond, label)
             views.setTextViewText(R.id.w_city, place.name)
-            views.setTextViewText(R.id.w_range, "↑ ${u.t(d.max)}  ↓ ${u.t(d.min)}\n💧 ${d.rain}%")
+            views.setTextViewText(R.id.w_range, "↑ ${u.t(d.max)}  ↓ ${u.t(d.min)}\n💧 ${d.rain}% hari ini")
             views.setTextViewText(R.id.w_updated, "↻ " + LocalTime.now().format(DateTimeFormatter.ofPattern("HH.mm")))
             mgr.updateAppWidget(ids, views)
         }
