@@ -25,6 +25,8 @@ class WeatherViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var fahrenheit by mutableStateOf(store.fahrenheit)
         private set
+    var windMs by mutableStateOf(store.windMs)
+        private set
     var rainAlert by mutableStateOf(store.rainAlert)
         private set
     var favorites by mutableStateOf(store.places)
@@ -68,6 +70,11 @@ class WeatherViewModel(app: Application) : AndroidViewModel(app) {
         store.rainAlert = on
         val ctx = getApplication<Application>()
         if (on) RainScheduler.enable(ctx) else RainScheduler.disable(ctx)
+    }
+
+    fun toggleWind() {
+        windMs = !windMs
+        store.windMs = windMs
     }
 
     fun toggleFavorite() {

@@ -11,8 +11,8 @@ android {
         applicationId = "com.example.cuaca"
         minSdk = 31 // Android 12+: Material You (dynamic color) selalu tersedia
         targetSdk = 35
-        versionCode = 4
-        versionName = "2.2"
+        versionCode = 6
+        versionName = "2.3"
     }
     signingConfigs {
         getByName("debug") {

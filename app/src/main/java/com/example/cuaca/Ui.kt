@@ -3,6 +3,8 @@
 package com.example.cuaca
 
 import android.Manifest
+import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -21,6 +23,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -45,6 +48,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
@@ -131,6 +135,9 @@ fun CuacaApp(vm: WeatherViewModel = viewModel()) {
                     }) {
                         Icon(if (isFav) Icons.Default.Favorite else Icons.Default.FavoriteBorder, "Favorit")
                     }
+                    IconButton(onClick = { vm.weather?.let { shareWeather(ctx, vm.place, it, unit) } }) {
+                        Icon(Icons.Default.Share, "Bagikan")
+                    }
                     IconButton(onClick = { gps() }) { Icon(Icons.Default.LocationOn, "Lokasi saya") }
                     IconButton(onClick = { showSearch = true }) { Icon(Icons.Default.Search, "Cari kota") }
                 },
@@ -187,8 +194,9 @@ fun CuacaApp(vm: WeatherViewModel = viewModel()) {
                             }
                         }
                     }
+                    if (w.days.first().uv >= 6.0) item { UvBanner(w.days.first().uv.roundToInt()) }
                     item { HourlyCard(w.hours, unit) }
-                    item { Details(w) }
+                    item { Details(w, vm.windMs) { vm.toggleWind() } }
                     w.aqi?.let { a -> item { AqiCard(a, w.pm25, w.pm10) } }
                     item {
                         RainAlertCard(vm.rainAlert, { toggleRain(it) }) {
@@ -475,33 +483,66 @@ fun HourlyCard(hours: List<Hour>, unit: Units) {
     }
 }
 
+fun uvLabel(uv: Int) = when {
+    uv <= 2 -> "Rendah"
+    uv <= 5 -> "Sedang"
+    uv <= 7 -> "Tinggi"
+    uv <= 10 -> "Sangat tinggi"
+    else -> "Ekstrem"
+}
+
 @Composable
-fun Details(w: Weather) {
-    val d = w.days.first()
-    val tiles = listOf(
-        Triple("💧", "Kelembapan", "${w.humidity}%"),
-        Triple("💨", "Angin", "${w.wind.roundToInt()} km/j"),
-        Triple("🧭", "Tekanan", "${w.pressure.roundToInt()} hPa"),
-        Triple("🕶️", "Indeks UV", "${d.uv.roundToInt()}"),
-        Triple("🌅", "Terbit", d.sunrise),
-        Triple("🌇", "Terbenam", d.sunset)
-    )
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        tiles.chunked(2).forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { (e, t, v) -> Tile(e, t, v, Modifier.weight(1f)) }
+fun UvBanner(uv: Int) {
+    Card(
+        Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+            contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+        )
+    ) {
+        Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("☀️", fontSize = 28.sp)
+            Spacer(Modifier.width(12.dp))
+            Column {
+                Text(
+                    "UV ${uvLabel(uv).lowercase()} hari ini ($uv)",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    "Pakai tabir surya dan hindari matahari terik sekitar pukul 10.00–15.00.",
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
         }
     }
 }
 
 @Composable
-fun Tile(emoji: String, title: String, value: String, modifier: Modifier) {
-    Card(
-        modifier,
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
-    ) {
+fun Details(w: Weather, windMs: Boolean, onWind: () -> Unit) {
+    val d = w.days.first()
+    val uv = d.uv.roundToInt()
+    val wind = if (windMs) "%.1f m/s".format(w.wind / 3.6) else "${w.wind.roundToInt()} km/j"
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Tile("💧", "Kelembapan", "${w.humidity}%", Modifier.weight(1f))
+            Tile("💨", "Angin ⇄", wind, Modifier.weight(1f), onWind)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Tile("🧭", "Tekanan", "${w.pressure.roundToInt()} hPa", Modifier.weight(1f))
+            Tile("🕶️", "Indeks UV", "$uv · ${uvLabel(uv)}", Modifier.weight(1f))
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Tile("🌅", "Terbit", d.sunrise, Modifier.weight(1f))
+            Tile("🌇", "Terbenam", d.sunset, Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+fun Tile(emoji: String, title: String, value: String, modifier: Modifier, onClick: (() -> Unit)? = null) {
+    val body: @Composable ColumnScope.() -> Unit = {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(emoji, fontSize = 28.sp)
             Spacer(Modifier.width(12.dp))
@@ -511,6 +552,20 @@ fun Tile(emoji: String, title: String, value: String, modifier: Modifier) {
             }
         }
     }
+    val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+    if (onClick != null) {
+        Card(onClick = onClick, modifier = modifier, shape = MaterialTheme.shapes.large, colors = colors, content = body)
+    } else {
+        Card(modifier = modifier, shape = MaterialTheme.shapes.large, colors = colors, content = body)
+    }
+}
+
+fun shareWeather(ctx: Context, p: Place, w: Weather, u: Units) {
+    val d = w.days.first()
+    val text = "Cuaca di ${p.name}: ${u.t(w.temp)}, ${wmo(w.code, w.isDay).second}. " +
+        "↑ ${u.t(d.max)} ↓ ${u.t(d.min)}, peluang hujan ${d.rain}% hari ini."
+    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+    ctx.startActivity(Intent.createChooser(send, "Bagikan cuaca").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }
 
 @Composable

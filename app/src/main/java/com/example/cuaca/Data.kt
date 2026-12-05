@@ -141,6 +141,10 @@ class Store(ctx: Context) {
         get() = sp.getBoolean("f", false)
         set(v) = sp.edit().putBoolean("f", v).apply()
 
+    var windMs: Boolean
+        get() = sp.getBoolean("windms", false)
+        set(v) = sp.edit().putBoolean("windms", v).apply()
+
     var rainAlert: Boolean
         get() = sp.getBoolean("rain", false)
         set(v) = sp.edit().putBoolean("rain", v).apply()
