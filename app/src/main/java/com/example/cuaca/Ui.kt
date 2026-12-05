@@ -104,12 +104,12 @@ fun CuacaApp(vm: WeatherViewModel = viewModel()) {
 
     val scope = rememberCoroutineScope()
     val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        if (ok) vm.setRainAlert(true)
+        if (ok) vm.switchRainAlert(true)
         else scope.launch { snack.showSnackbar("Izin notifikasi ditolak. Aktifkan lewat pengaturan aplikasi.") }
     }
     fun toggleRain(on: Boolean) {
-        if (!on) vm.setRainAlert(false)
-        else if (Notifier.canPost(ctx)) vm.setRainAlert(true)
+        if (!on) vm.switchRainAlert(false)
+        else if (Notifier.canPost(ctx)) vm.switchRainAlert(true)
         else notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
     LaunchedEffect(vm.error) { vm.error?.let { snack.showSnackbar(it) } }

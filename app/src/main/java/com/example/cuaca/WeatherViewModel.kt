@@ -62,7 +62,7 @@ class WeatherViewModel(app: Application) : AndroidViewModel(app) {
         store.fahrenheit = f
     }
 
-    fun setRainAlert(on: Boolean) {
+    fun switchRainAlert(on: Boolean) {
         rainAlert = on
         store.rainAlert = on
         val ctx = getApplication<Application>()
